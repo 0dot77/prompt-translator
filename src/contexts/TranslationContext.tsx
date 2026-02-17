@@ -6,6 +6,7 @@ import {
   createDefaultPrompt,
   type UnifiedPrompt,
 } from "@/lib/types/unified-prompt";
+import { useCjkTranslation } from "@/contexts/CjkTranslationContext";
 import {
   createContext,
   useCallback,
@@ -29,6 +30,7 @@ export function TranslationProvider({ children }: { children: ReactNode }) {
   const [prompt, setPrompt] = useState<UnifiedPrompt>(createDefaultPrompt);
   const [result, setResult] = useState<TranslationResult | null>(null);
   const [isTranslating, setIsTranslating] = useState(false);
+  const { getEffectiveText } = useCjkTranslation();
 
   const updatePrompt = useCallback((partial: Partial<UnifiedPrompt>) => {
     setPrompt((prev) => ({
@@ -41,12 +43,16 @@ export function TranslationProvider({ children }: { children: ReactNode }) {
   const translate = useCallback(() => {
     setIsTranslating(true);
     try {
-      const translationResult = translationEngine.translate(prompt);
+      const effectivePrompt = {
+        ...prompt,
+        text: getEffectiveText(prompt.text),
+      };
+      const translationResult = translationEngine.translate(effectivePrompt);
       setResult(translationResult);
     } finally {
       setIsTranslating(false);
     }
-  }, [prompt]);
+  }, [prompt, getEffectiveText]);
 
   const resetPrompt = useCallback(() => {
     setPrompt(createDefaultPrompt());

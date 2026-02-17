@@ -6,6 +6,7 @@ import { PonyV6Translator } from "./pony-v6";
 import { SD15Translator } from "./sd15";
 import { SD35Translator } from "./sd35";
 import { SDXLTranslator } from "./sdxl";
+import { ZImageTranslator } from "./z-image";
 
 const translatorInstances: Partial<Record<ModelId, BaseModelTranslator>> = {};
 
@@ -33,6 +34,8 @@ export function getTranslator(id: ModelId): BaseModelTranslator {
       return getOrCreate(id, () => new PonyV6Translator());
     case "sd35":
       return getOrCreate(id, () => new SD35Translator());
+    case "z-image":
+      return getOrCreate(id, () => new ZImageTranslator());
     default:
       throw new Error(`No translator registered for model: ${id}`);
   }

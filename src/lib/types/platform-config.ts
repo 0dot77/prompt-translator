@@ -6,7 +6,8 @@ export type ModelId =
   | "flux"
   | "noobai"
   | "pony-v6"
-  | "sd35";
+  | "sd35"
+  | "z-image";
 
 export type PromptStyle = "tags" | "natural" | "hybrid";
 
@@ -17,6 +18,7 @@ export const ALL_MODELS: ModelId[] = [
   "noobai",
   "pony-v6",
   "sd35",
+  "z-image",
 ];
 
 export interface ModelConstraints {
@@ -154,6 +156,25 @@ export const MODEL_CONFIGS: Record<ModelId, ModelConfig> = {
       stepsRange: [15, 50],
       clipTokenLimit: 77,
       textEncoders: ["CLIP-L/14", "OpenCLIP-bigG", "T5-XXL"],
+    },
+  },
+  "z-image": {
+    id: "z-image",
+    name: "Z-Image (Tongyi)",
+    shortName: "Z-Image",
+    mediaType: "image",
+    description: "Natural language only, 6B DiT model, no negative prompts, low CFG",
+    constraints: {
+      supportsNegativePrompt: false,
+      promptStyle: "natural",
+      needsQualityTags: false,
+      needsScoreTags: false,
+      defaultCfg: 4,
+      cfgRange: [1, 7],
+      defaultSteps: 28,
+      stepsRange: [4, 50],
+      clipTokenLimit: 256,
+      textEncoders: ["T5"],
     },
   },
 };
