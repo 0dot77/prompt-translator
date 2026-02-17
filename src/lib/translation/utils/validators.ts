@@ -1,16 +1,18 @@
-import type { PlatformConstraints } from "@/lib/types/platform-config";
-import type { PlatformOutput, TranslationWarning } from "@/lib/types/translation-result";
+import type { ModelConstraints } from "@/lib/types/platform-config";
+import type { ModelOutput, TranslationWarning } from "@/lib/types/translation-result";
 
 export function validateOutput(
-  output: PlatformOutput,
-  constraints: PlatformConstraints
+  output: ModelOutput,
+  constraints: ModelConstraints
 ): TranslationWarning[] {
   const warnings: TranslationWarning[] = [];
 
-  if (constraints.maxPromptLength && output.raw.length > constraints.maxPromptLength) {
+  // Check if token limit might be exceeded (rough estimate: 1 token ≈ 4 chars for CLIP)
+  const estimatedTokens = Math.ceil(output.positivePrompt.length / 4);
+  if (estimatedTokens > constraints.clipTokenLimit) {
     warnings.push({
-      code: "PROMPT_TOO_LONG",
-      message: `Output exceeds ${constraints.maxPromptLength} character limit (${output.raw.length} chars)`,
+      code: "TOKEN_LIMIT",
+      message: `Prompt may exceed ${constraints.clipTokenLimit} token limit (~${estimatedTokens} estimated)`,
       severity: "warning",
     });
   }

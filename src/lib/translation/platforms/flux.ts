@@ -1,67 +1,70 @@
-import { PLATFORM_CONFIGS } from "@/lib/types/platform-config";
-import type { PlatformOutput, TranslationWarning } from "@/lib/types/translation-result";
+import { MODEL_CONFIGS } from "@/lib/types/platform-config";
+import type { ModelOutput, TranslationWarning } from "@/lib/types/translation-result";
 import type { UnifiedPrompt } from "@/lib/types/unified-prompt";
-import { arToPixelDimensions } from "../utils/aspect-ratio";
-import { mapNormalized } from "../utils/quality-map";
-import { BasePlatformTranslator } from "./base-translator";
+import {
+  detectPromptStyle,
+  isQualityTag,
+  isScoreTag,
+  isAestheticTag,
+  tagsToNatural,
+} from "../utils/prompt-format";
+import { BaseModelTranslator } from "./base-translator";
 
-export class FluxTranslator extends BasePlatformTranslator {
-  readonly platformId = "flux" as const;
-  readonly config = PLATFORM_CONFIGS.flux;
+export class FluxTranslator extends BaseModelTranslator {
+  readonly modelId = "flux" as const;
+  readonly config = MODEL_CONFIGS.flux;
 
-  translate(prompt: UnifiedPrompt): PlatformOutput {
+  translate(prompt: UnifiedPrompt): ModelOutput {
     const warnings: TranslationWarning[] = [];
+    let positivePrompt = prompt.text.trim();
 
-    // Flux uses natural language - pass through as-is
-    const promptText = prompt.text.trim();
+    // Convert tag-based prompts to natural language
+    const style = detectPromptStyle(positivePrompt);
+    if (style === "tags") {
+      positivePrompt = tagsToNatural(positivePrompt);
+      warnings.push({
+        code: "CONVERTED_TO_NATURAL",
+        message: "Tag-based prompt converted to natural language for Flux",
+        severity: "info",
+      });
+    } else if (style === "mixed") {
+      // Strip quality/score/aesthetic tags that Flux doesn't need
+      const cleaned = positivePrompt
+        .split(",")
+        .map((t) => t.trim())
+        .filter(
+          (t) =>
+            t.length > 0 &&
+            !isQualityTag(t) &&
+            !isScoreTag(t) &&
+            !isAestheticTag(t)
+        )
+        .join(", ");
+      if (cleaned !== positivePrompt) {
+        positivePrompt = cleaned;
+        warnings.push({
+          code: "TAGS_STRIPPED",
+          message: "Quality/score tags removed (Flux doesn't need them)",
+          severity: "info",
+        });
+      }
+    }
 
-    // Guidance scale: Flux uses lower CFG ~2-7, default 3.5
-    const guidanceScale = parseFloat(
-      mapNormalized(prompt.quality, 2.0, 7.0).toFixed(1)
-    );
-
-    // Steps: Flux schnell uses 2-4, dev uses 20-50
-    // We target "dev" mode for quality
-    const steps = Math.round(mapNormalized(prompt.quality, 20, 50));
-
-    // Dimensions (multiples of 16, max ~4MP)
-    const { width, height } = arToPixelDimensions(
-      prompt.aspectRatio,
-      1024,
-      16
-    );
-
-    // Warn: no negative prompt
+    // Warn about negative prompt
     const negWarn = this.warnIfUnsupported(
-      "negative prompts",
+      "negative prompts (consider rephrasing positively)",
       "NEG_PROMPT_DROPPED",
       !!prompt.negativePrompt.trim(),
       false
     );
     if (negWarn) warnings.push(negWarn);
 
-    const structured = {
-      prompt: promptText,
-      prompt_2: promptText,
-      guidance_scale: guidanceScale,
-      num_inference_steps: steps,
-      width,
-      height,
-      seed: prompt.seed ?? -1,
-    };
-
-    const raw = [
-      `Prompt: ${promptText}`,
-      `Guidance Scale: ${guidanceScale}`,
-      `Steps: ${steps}`,
-      `Size: ${width}x${height}`,
-      `Seed: ${prompt.seed ?? -1}`,
-    ].join("\n");
-
     return {
-      platformId: this.platformId,
-      raw,
-      structured,
+      modelId: this.modelId,
+      positivePrompt,
+      negativePrompt: "",
+      recommendedCfg: this.mapCfg(prompt.quality),
+      recommendedSteps: this.mapSteps(prompt.quality),
       warnings,
       isEnhanced: false,
     };

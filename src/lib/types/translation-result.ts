@@ -1,4 +1,4 @@
-import type { PlatformId } from "./platform-config";
+import type { ModelId } from "./platform-config";
 import type { UnifiedPrompt } from "./unified-prompt";
 
 export interface TranslationWarning {
@@ -7,17 +7,22 @@ export interface TranslationWarning {
   severity: "info" | "warning";
 }
 
-export interface PlatformOutput {
-  platformId: PlatformId;
-  raw: string;
-  structured: Record<string, unknown>;
+export interface ModelOutput {
+  modelId: ModelId;
+  positivePrompt: string;
+  negativePrompt: string;
+  recommendedCfg: number;
+  recommendedSteps: number;
   warnings: TranslationWarning[];
   isEnhanced: boolean;
 }
 
+// Legacy alias
+export type PlatformOutput = ModelOutput;
+
 export interface TranslationResult {
   sourcePrompt: UnifiedPrompt;
-  outputs: PlatformOutput[];
+  outputs: ModelOutput[];
   translatedAt: number;
   llmModelUsed?: string;
 }

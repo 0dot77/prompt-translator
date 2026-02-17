@@ -1,14 +1,16 @@
-import type { PlatformId } from "@/lib/types/platform-config";
-import { BasePlatformTranslator } from "./base-translator";
-import { Dalle3Translator } from "./dalle3";
+import type { ModelId } from "@/lib/types/platform-config";
+import { BaseModelTranslator } from "./base-translator";
 import { FluxTranslator } from "./flux";
-import { MidjourneyTranslator } from "./midjourney";
-import { StableDiffusionTranslator } from "./stable-diffusion";
+import { NoobaiTranslator } from "./noobai";
+import { PonyV6Translator } from "./pony-v6";
+import { SD15Translator } from "./sd15";
+import { SD35Translator } from "./sd35";
+import { SDXLTranslator } from "./sdxl";
 
-const translatorInstances: Partial<Record<PlatformId, BasePlatformTranslator>> = {};
+const translatorInstances: Partial<Record<ModelId, BaseModelTranslator>> = {};
 
-function getOrCreate<T extends BasePlatformTranslator>(
-  id: PlatformId,
+function getOrCreate<T extends BaseModelTranslator>(
+  id: ModelId,
   factory: () => T
 ): T {
   if (!translatorInstances[id]) {
@@ -17,19 +19,23 @@ function getOrCreate<T extends BasePlatformTranslator>(
   return translatorInstances[id] as T;
 }
 
-export function getTranslator(id: PlatformId): BasePlatformTranslator {
+export function getTranslator(id: ModelId): BaseModelTranslator {
   switch (id) {
-    case "midjourney":
-      return getOrCreate(id, () => new MidjourneyTranslator());
-    case "dalle3":
-      return getOrCreate(id, () => new Dalle3Translator());
-    case "stable-diffusion":
-      return getOrCreate(id, () => new StableDiffusionTranslator());
+    case "sd15":
+      return getOrCreate(id, () => new SD15Translator());
+    case "sdxl":
+      return getOrCreate(id, () => new SDXLTranslator());
     case "flux":
       return getOrCreate(id, () => new FluxTranslator());
+    case "noobai":
+      return getOrCreate(id, () => new NoobaiTranslator());
+    case "pony-v6":
+      return getOrCreate(id, () => new PonyV6Translator());
+    case "sd35":
+      return getOrCreate(id, () => new SD35Translator());
     default:
-      throw new Error(`No translator registered for platform: ${id}`);
+      throw new Error(`No translator registered for model: ${id}`);
   }
 }
 
-export { BasePlatformTranslator } from "./base-translator";
+export { BaseModelTranslator } from "./base-translator";

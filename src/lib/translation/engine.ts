@@ -1,6 +1,6 @@
-import type { PlatformId } from "@/lib/types/platform-config";
+import type { ModelId } from "@/lib/types/platform-config";
 import type {
-  PlatformOutput,
+  ModelOutput,
   TranslationResult,
 } from "@/lib/types/translation-result";
 import type { UnifiedPrompt } from "@/lib/types/unified-prompt";
@@ -8,22 +8,24 @@ import { getTranslator } from "./platforms";
 
 export class TranslationEngine {
   translate(prompt: UnifiedPrompt): TranslationResult {
-    const outputs: PlatformOutput[] = [];
+    const outputs: ModelOutput[] = [];
 
-    for (const platformId of prompt.targetPlatforms) {
+    for (const modelId of prompt.targetPlatforms) {
       try {
-        const translator = getTranslator(platformId as PlatformId);
+        const translator = getTranslator(modelId as ModelId);
         const output = translator.translate(prompt);
         outputs.push(output);
       } catch (err) {
         outputs.push({
-          platformId: platformId as PlatformId,
-          raw: `Error: ${err instanceof Error ? err.message : "Translation failed"}`,
-          structured: {},
+          modelId: modelId as ModelId,
+          positivePrompt: "",
+          negativePrompt: "",
+          recommendedCfg: 7,
+          recommendedSteps: 30,
           warnings: [
             {
               code: "TRANSLATION_ERROR",
-              message: `Failed to translate for ${platformId}`,
+              message: `Failed to translate for ${modelId}: ${err instanceof Error ? err.message : "Unknown error"}`,
               severity: "warning",
             },
           ],

@@ -1,38 +1,22 @@
-import type { PlatformConfig, PlatformId } from "@/lib/types/platform-config";
-import type { PlatformOutput, TranslationWarning } from "@/lib/types/translation-result";
-import type { AspectRatio, UnifiedPrompt } from "@/lib/types/unified-prompt";
-import { findClosestAspectRatio } from "../utils/aspect-ratio";
+import type { ModelConfig, ModelId } from "@/lib/types/platform-config";
+import type { ModelOutput, TranslationWarning } from "@/lib/types/translation-result";
+import type { UnifiedPrompt } from "@/lib/types/unified-prompt";
+import { mapNormalized } from "../utils/quality-map";
 
-export abstract class BasePlatformTranslator {
-  abstract readonly platformId: PlatformId;
-  abstract readonly config: PlatformConfig;
+export abstract class BaseModelTranslator {
+  abstract readonly modelId: ModelId;
+  abstract readonly config: ModelConfig;
 
-  abstract translate(prompt: UnifiedPrompt): PlatformOutput;
+  abstract translate(prompt: UnifiedPrompt): ModelOutput;
 
-  protected snapAspectRatio(
-    target: AspectRatio
-  ): { result: AspectRatio; warning?: TranslationWarning } {
-    const supported = this.config.constraints.supportedAspectRatios;
-    if (supported === "any") {
-      return { result: target };
-    }
-    return findClosestAspectRatio(target, supported);
+  protected mapCfg(quality: number): number {
+    const [min, max] = this.config.constraints.cfgRange;
+    return parseFloat(mapNormalized(quality, min, max).toFixed(1));
   }
 
-  protected truncatePrompt(
-    text: string,
-    max?: number
-  ): { text: string; warning?: TranslationWarning } {
-    const limit = max ?? this.config.constraints.maxPromptLength;
-    if (!limit || text.length <= limit) return { text };
-    return {
-      text: text.slice(0, limit),
-      warning: {
-        code: "PROMPT_TRUNCATED",
-        message: `Prompt truncated to ${limit} characters`,
-        severity: "warning",
-      },
-    };
+  protected mapSteps(quality: number): number {
+    const [min, max] = this.config.constraints.stepsRange;
+    return Math.round(mapNormalized(quality, min, max));
   }
 
   protected warnIfUnsupported(
@@ -44,10 +28,13 @@ export abstract class BasePlatformTranslator {
     if (hasValue && !isSupported) {
       return {
         code: featureCode,
-        message: `${this.config.name} does not support ${featureName}`,
+        message: `${this.config.shortName} does not support ${featureName}`,
         severity: "warning",
       };
     }
     return undefined;
   }
 }
+
+// Legacy alias
+export type BasePlatformTranslator = BaseModelTranslator;

@@ -1,200 +1,164 @@
-import type { AspectRatio, MediaType } from "./unified-prompt";
+import type { MediaType } from "./unified-prompt";
 
-export type PlatformId =
-  | "midjourney"
-  | "dalle3"
-  | "stable-diffusion"
+export type ModelId =
+  | "sd15"
+  | "sdxl"
   | "flux"
-  | "veo3"
-  | "sora2"
-  | "runway-gen4"
-  | "kling";
+  | "noobai"
+  | "pony-v6"
+  | "sd35";
 
-export const IMAGE_PLATFORMS: PlatformId[] = [
-  "midjourney",
-  "dalle3",
-  "stable-diffusion",
+export type PromptStyle = "tags" | "natural" | "hybrid";
+
+export const ALL_MODELS: ModelId[] = [
+  "sd15",
+  "sdxl",
   "flux",
+  "noobai",
+  "pony-v6",
+  "sd35",
 ];
 
-export const VIDEO_PLATFORMS: PlatformId[] = [
-  "veo3",
-  "sora2",
-  "runway-gen4",
-  "kling",
-];
-
-export interface PlatformConstraints {
-  maxPromptLength?: number;
-  supportedAspectRatios: AspectRatio[] | "any";
+export interface ModelConstraints {
   supportsNegativePrompt: boolean;
-  supportsSeed: boolean;
-  qualityOptions?: string[];
-  durationOptions?: number[];
-  maxDuration?: number;
-  supportsCameraControl: boolean;
-  supportsAudio?: boolean;
+  promptStyle: PromptStyle;
+  needsQualityTags: boolean;
+  needsScoreTags: boolean;
+  defaultCfg: number;
+  cfgRange: [number, number];
+  defaultSteps: number;
+  stepsRange: [number, number];
+  clipTokenLimit: number;
+  textEncoders: string[];
 }
 
-export interface PlatformConfig {
-  id: PlatformId;
+export interface ModelConfig {
+  id: ModelId;
   name: string;
-  icon: string;
+  shortName: string;
   mediaType: MediaType;
   description: string;
-  constraints: PlatformConstraints;
-  outputFormat: "inline-text" | "json-api" | "structured-fields";
+  constraints: ModelConstraints;
 }
 
-export const PLATFORM_CONFIGS: Record<PlatformId, PlatformConfig> = {
-  midjourney: {
-    id: "midjourney",
-    name: "Midjourney",
-    icon: "midjourney",
+export const MODEL_CONFIGS: Record<ModelId, ModelConfig> = {
+  sd15: {
+    id: "sd15",
+    name: "Stable Diffusion 1.5",
+    shortName: "SD 1.5",
     mediaType: "image",
-    description: "AI image generation via Discord/Web with inline parameters",
+    description: "Tag-based prompts with strong negative prompt dependency",
     constraints: {
       supportsNegativePrompt: true,
-      supportsSeed: true,
-      supportedAspectRatios: "any",
-      supportsCameraControl: false,
+      promptStyle: "tags",
+      needsQualityTags: true,
+      needsScoreTags: false,
+      defaultCfg: 7.5,
+      cfgRange: [1, 20],
+      defaultSteps: 30,
+      stepsRange: [15, 50],
+      clipTokenLimit: 77,
+      textEncoders: ["CLIP-L/14"],
     },
-    outputFormat: "inline-text",
   },
-  dalle3: {
-    id: "dalle3",
-    name: "DALL-E 3",
-    icon: "dalle",
+  sdxl: {
+    id: "sdxl",
+    name: "Stable Diffusion XL",
+    shortName: "SDXL",
     mediaType: "image",
-    description: "OpenAI image generation with limited size/quality options",
-    constraints: {
-      maxPromptLength: 4000,
-      supportsNegativePrompt: false,
-      supportsSeed: false,
-      supportedAspectRatios: [
-        { width: 1, height: 1, label: "1:1" },
-        { width: 16, height: 9, label: "16:9" },
-        { width: 9, height: 16, label: "9:16" },
-      ],
-      qualityOptions: ["standard", "hd"],
-      supportsCameraControl: false,
-    },
-    outputFormat: "json-api",
-  },
-  "stable-diffusion": {
-    id: "stable-diffusion",
-    name: "Stable Diffusion",
-    icon: "sd",
-    mediaType: "image",
-    description:
-      "Open-source image generation with the most granular control",
+    description: "Hybrid tag/natural language with dual CLIP encoders",
     constraints: {
       supportsNegativePrompt: true,
-      supportsSeed: true,
-      supportedAspectRatios: "any",
-      supportsCameraControl: false,
+      promptStyle: "hybrid",
+      needsQualityTags: false,
+      needsScoreTags: false,
+      defaultCfg: 7,
+      cfgRange: [1, 15],
+      defaultSteps: 30,
+      stepsRange: [15, 50],
+      clipTokenLimit: 77,
+      textEncoders: ["CLIP-L/14", "OpenCLIP-bigG"],
     },
-    outputFormat: "structured-fields",
   },
   flux: {
     id: "flux",
     name: "Flux",
-    icon: "flux",
+    shortName: "Flux",
     mediaType: "image",
-    description: "Natural language focused image generation with dual encoder",
+    description: "Natural language only, no negative prompts, low CFG",
     constraints: {
       supportsNegativePrompt: false,
-      supportsSeed: true,
-      supportedAspectRatios: "any",
-      supportsCameraControl: false,
+      promptStyle: "natural",
+      needsQualityTags: false,
+      needsScoreTags: false,
+      defaultCfg: 3.5,
+      cfgRange: [1, 7],
+      defaultSteps: 28,
+      stepsRange: [4, 50],
+      clipTokenLimit: 77,
+      textEncoders: ["CLIP-L", "T5-XXL"],
     },
-    outputFormat: "structured-fields",
   },
-  veo3: {
-    id: "veo3",
-    name: "Veo 3",
-    icon: "veo",
-    mediaType: "video",
-    description: "Google video generation with native audio support",
+  noobai: {
+    id: "noobai",
+    name: "NoobAI / Illustrious XL",
+    shortName: "NoobAI",
+    mediaType: "image",
+    description: "Tag-based with quality/aesthetic tags, Danbooru formatting rules",
     constraints: {
       supportsNegativePrompt: true,
-      supportsSeed: true,
-      supportedAspectRatios: [
-        { width: 16, height: 9, label: "16:9" },
-        { width: 9, height: 16, label: "9:16" },
-      ],
-      durationOptions: [4, 6, 8],
-      maxDuration: 8,
-      supportsCameraControl: false,
-      supportsAudio: true,
+      promptStyle: "tags",
+      needsQualityTags: true,
+      needsScoreTags: false,
+      defaultCfg: 6,
+      cfgRange: [1, 12],
+      defaultSteps: 28,
+      stepsRange: [15, 50],
+      clipTokenLimit: 77,
+      textEncoders: ["CLIP-L/14", "OpenCLIP-bigG"],
     },
-    outputFormat: "json-api",
   },
-  sora2: {
-    id: "sora2",
-    name: "Sora 2",
-    icon: "sora",
-    mediaType: "video",
-    description: "OpenAI video generation with storyboard-style prompts",
+  "pony-v6": {
+    id: "pony-v6",
+    name: "Pony Diffusion V6 XL",
+    shortName: "Pony V6",
+    mediaType: "image",
+    description: "Score-tagged prompts with mandatory score_9 system",
     constraints: {
-      supportsNegativePrompt: false,
-      supportsSeed: false,
-      supportedAspectRatios: [
-        { width: 16, height: 9, label: "16:9" },
-        { width: 9, height: 16, label: "9:16" },
-        { width: 1, height: 1, label: "1:1" },
-      ],
-      maxDuration: 20,
-      supportsCameraControl: false,
-      supportsAudio: false,
-    },
-    outputFormat: "json-api",
-  },
-  "runway-gen4": {
-    id: "runway-gen4",
-    name: "Runway Gen-4",
-    icon: "runway",
-    mediaType: "video",
-    description: "Video generation with camera controls and physics-based descriptions",
-    constraints: {
-      maxPromptLength: 1000,
-      supportsNegativePrompt: false,
-      supportsSeed: true,
-      supportedAspectRatios: [
-        { width: 16, height: 9, label: "16:9" },
-        { width: 9, height: 16, label: "9:16" },
-        { width: 4, height: 3, label: "4:3" },
-        { width: 3, height: 4, label: "3:4" },
-        { width: 21, height: 9, label: "21:9" },
-        { width: 1, height: 1, label: "1:1" },
-      ],
-      durationOptions: [2, 3, 4, 5, 6, 7, 8, 9, 10],
-      maxDuration: 10,
-      supportsCameraControl: true,
-      supportsAudio: false,
-    },
-    outputFormat: "json-api",
-  },
-  kling: {
-    id: "kling",
-    name: "Kling",
-    icon: "kling",
-    mediaType: "video",
-    description: "Video generation with normalized CFG, multi-shot, and audio",
-    constraints: {
-      maxPromptLength: 2500,
       supportsNegativePrompt: true,
-      supportsSeed: false,
-      supportedAspectRatios: [
-        { width: 16, height: 9, label: "16:9" },
-        { width: 9, height: 16, label: "9:16" },
-        { width: 1, height: 1, label: "1:1" },
-      ],
-      durationOptions: [5, 10],
-      maxDuration: 10,
-      supportsCameraControl: true,
-      supportsAudio: true,
+      promptStyle: "tags",
+      needsQualityTags: false,
+      needsScoreTags: true,
+      defaultCfg: 7,
+      cfgRange: [1, 15],
+      defaultSteps: 30,
+      stepsRange: [15, 50],
+      clipTokenLimit: 77,
+      textEncoders: ["CLIP-L/14", "OpenCLIP-bigG"],
     },
-    outputFormat: "json-api",
+  },
+  sd35: {
+    id: "sd35",
+    name: "Stable Diffusion 3.5",
+    shortName: "SD 3.5",
+    mediaType: "image",
+    description: "Triple encoder hybrid, optional negative prompts",
+    constraints: {
+      supportsNegativePrompt: true,
+      promptStyle: "hybrid",
+      needsQualityTags: false,
+      needsScoreTags: false,
+      defaultCfg: 5,
+      cfgRange: [1, 10],
+      defaultSteps: 28,
+      stepsRange: [15, 50],
+      clipTokenLimit: 77,
+      textEncoders: ["CLIP-L/14", "OpenCLIP-bigG", "T5-XXL"],
+    },
   },
 };
+
+// Legacy aliases for compatibility
+export type PlatformId = ModelId;
+export const PLATFORM_CONFIGS = MODEL_CONFIGS;
+export const IMAGE_PLATFORMS = ALL_MODELS;
